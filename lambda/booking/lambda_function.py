@@ -21,6 +21,8 @@ Lambda takes, so a request and a new fixed schedule cannot slip past each other.
 import base64
 import json
 import os
+import random
+from time import sleep
 from datetime import datetime, time, timedelta
 
 import pymysql
@@ -729,6 +731,31 @@ def get_booking_id(event):
         return None
 
 
+def create_booking_with_retry(connection, username, payload):
+    """Retry only a transaction MySQL explicitly aborted with deadlock 1213."""
+    for attempt in range(1, 4):
+        try:
+            user = get_current_user(connection, username)
+            if not user:
+                connection.rollback()
+                return response(401, {"error": "Unauthorized", "message": "ไม่พบผู้ใช้ในระบบ"})
+            result = create_booking(connection, user, payload)
+            if attempt > 1:
+                print(json.dumps({"event": "booking_deadlock_result", "attempt": attempt,
+                                  "status": result["statusCode"]}))
+            return result
+        except pymysql.err.OperationalError as error:
+            if not error.args or error.args[0] != 1213:
+                raise
+            connection.rollback()
+            print(json.dumps({"event": "booking_deadlock", "attempt": attempt,
+                              "exhausted": attempt == 3}))
+            if attempt == 3:
+                return response(503, {"error": "Booking temporarily unavailable",
+                                      "message": "กรุณาลองจองใหม่อีกครั้ง"})
+            sleep(random.uniform(0.025, 0.075) * (2 ** (attempt - 1)))
+
+
 def lambda_handler(event, context):
     event = event or {}
     method = get_method(event)
@@ -742,17 +769,18 @@ def lambda_handler(event, context):
     connection = None
     try:
         connection = connect_database()
+        path = get_path(event).rstrip("/")
+        if method == "POST" and path.endswith("/bookings"):
+            return create_booking_with_retry(connection, username, parse_json_body(event))
+
         user = get_current_user(connection, username)
         if not user:
             return response(401, {"error": "Unauthorized", "message": "ไม่พบผู้ใช้ในระบบ"})
 
-        path = get_path(event).rstrip("/")
         if method == "GET" and path.endswith("/bookings/me"):
             return response(200, {"bookings": list_my_bookings(connection, user["user_id"])})
         if method == "GET" and path.endswith("/admin/bookings"):
             return list_admin_bookings(connection, user)
-        if method == "POST" and path.endswith("/bookings"):
-            return create_booking(connection, user, parse_json_body(event))
 
         booking_id = get_booking_id(event)
         path_lower = path.lower()

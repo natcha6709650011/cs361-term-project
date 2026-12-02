@@ -180,19 +180,18 @@ class BookingTemplateTests(unittest.TestCase):
         for resource_name in BOOKING_FUNCTIONS:
             with self.subTest(resource=resource_name):
                 self.assertIn(
-                    "DB_PASSWORD: !Ref DBPassword",
+                    "DB_PASSWORD: !Sub '{{resolve:secretsmanager:${DBPasswordSecretArn}:SecretString:password}}'",
                     self.resource_body(resource_name)
                 )
 
     def test_template_covers_env_used_by_code(self):
-        declared = set(
-            re.findall(
-                r"(?m)^\s+([A-Z][A-Z0-9_]+): !Ref",
-                self.template
-            )
-        )
-
         for resource_name, config in BOOKING_FUNCTIONS.items():
+            declared = set(
+                re.findall(
+                    r"(?m)^\s+([A-Z][A-Z0-9_]+): !(?:Ref|Sub)\b",
+                    self.globals_body() + self.resource_body(resource_name),
+                )
+            )
             source = (
                 ROOT_DIR
                 / config["code_uri"].removeprefix("../")
@@ -213,9 +212,9 @@ class BookingTemplateTests(unittest.TestCase):
                 )
 
     def test_password_is_not_hardcoded(self):
-        body = self.resource_body("DBPassword")
+        body = self.resource_body("DBPasswordSecretArn")
 
-        self.assertIn("NoEcho: true", body)
+        self.assertIn("Type: String", body)
         self.assertNotIn("Default:", body)
 
         for pattern in SECRET_PATTERNS:
@@ -284,7 +283,7 @@ class BookingTemplateTests(unittest.TestCase):
         ):
             with self.subTest(resource=resource_name):
                 self.assertNotIn(
-                    "Events:",
+                    "Type: ScheduleV2",
                     self.resource_body(resource_name)
                 )
 

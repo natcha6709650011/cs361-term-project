@@ -43,9 +43,8 @@ class RoomTemplateTests(unittest.TestCase):
         return match.group("body")
 
     def test_database_password_is_parameterized(self):
-        body = self.resource_body("DBPassword")
+        body = self.resource_body("DBPasswordSecretArn")
         self.assertIn("Type: String", body)
-        self.assertIn("NoEcho: true", body)
         self.assertNotIn("Default:", body)
 
     def test_shared_pymysql_layer_is_declared(self):
@@ -63,7 +62,7 @@ class RoomTemplateTests(unittest.TestCase):
                 self.assertIn("Handler: lambda_function.lambda_handler", body)
                 self.assertIn("Runtime: python3.13", body)
                 self.assertIn("- !Ref PyMySqlLayer", body)
-                self.assertIn("DB_PASSWORD: !Ref DBPassword", body)
+                self.assertIn("DB_PASSWORD: !Sub '{{resolve:secretsmanager:${DBPasswordSecretArn}:SecretString:password}}'", body)
                 self.assertIn("- AWSLambdaBasicExecutionRole", body)
                 self.assertIn(f"ApiRoute: {config['route']}", body)
 

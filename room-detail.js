@@ -248,16 +248,49 @@ function getRoomSize(room) {
   return room?.room_size ?? room?.roomSize ?? room?.size ?? room?.size_m ?? "";
 }
 
+
 // ==============================
 // schedule
 // ==============================
 
-async function loadRoomSchedule(roomNumber, selectedDate) {
-  const scheduleDate = document.querySelector("#schedule-date");
+// ตรวจสอบวันที่และเวลาปัจจุบันตามประเทศไทย
+function getBangkokDateTime() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
 
-  if (!roomNumber || !selectedDate) {
-    return;
-  }
+  const values = Object.fromEntries(
+    parts
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value])
+  );
+
+  return {
+    date: `${values.year}-${values.month}-${values.day}`,
+    time: `${values.hour}:${values.minute}`,
+  };
+}
+
+// ตรวจสอบว่า Slot ผ่านเวลาเริ่มต้นแล้วหรือยัง
+function isPastScheduleSlot(slot, selectedDate) {
+  if (!selectedDate || !slot.dataset.start) return false;
+
+  const now = getBangkokDateTime();
+
+  if (selectedDate < now.date) return true;
+  if (selectedDate > now.date) return false;
+
+  return slot.dataset.start <= now.time;
+}
+
+async function loadRoomSchedule(roomNumber, selectedDate) {
+  if (!roomNumber || !selectedDate) return;
 
   if (currentRoom?.isClosed) {
     renderClosedSchedule();
@@ -283,17 +316,29 @@ async function loadRoomSchedule(roomNumber, selectedDate) {
 
   console.log("API Room Schedule:", data);
 
-  renderRoomSchedule(data.bookings || []);
+  renderRoomSchedule(data.bookings || [], selectedDate);
 }
 
 function setScheduleMessage(state, title, description) {
   document.querySelectorAll("[data-time-slot]").forEach((slot) => {
-    slot.classList.remove("is-booked", "is-pending", "is-free", "is-loading", "is-error", "is-closed");
+    slot.classList.remove(
+      "is-booked",
+      "is-pending",
+      "is-free",
+      "is-loading",
+      "is-error",
+      "is-closed",
+      "is-past"
+    );
+
     slot.classList.add(`is-${state}`);
+
     const statusTitle = slot.querySelector("b");
     const statusDescription = slot.querySelector("small");
+
     if (statusTitle) statusTitle.textContent = title;
     if (statusDescription) statusDescription.textContent = description;
+
     updateScheduleSlotAction(slot, state);
   });
 }
@@ -304,10 +349,17 @@ function renderClosedSchedule() {
   });
 }
 
-function renderRoomSchedule(bookings) {
+function renderRoomSchedule(bookings, selectedDate) {
   const slots = document.querySelectorAll("[data-time-slot]");
 
   slots.forEach((slot) => {
+
+    // เวลาที่ผ่านไปแล้ว ไม่สามารถจองได้
+    if (isPastScheduleSlot(slot, selectedDate)) {
+      updateScheduleSlot(slot, "past");
+      return;
+    }
+
     const slotStart = slot.dataset.start;
     const slotEnd = slot.dataset.end;
 
@@ -345,6 +397,7 @@ function updateScheduleSlot(slot, status) {
     "is-loading",
     "is-error",
     "is-closed",
+    "is-past"
   );
 
   slot.classList.add(`is-${status}`);
@@ -352,25 +405,55 @@ function updateScheduleSlot(slot, status) {
   const statusTitle = slot.querySelector("b");
   const statusDescription = slot.querySelector("small");
 
-  if (status === "closed") {
-    if (statusTitle) statusTitle.textContent = "ปิด";
+  if (status === "past") {
+    if (statusTitle) statusTitle.textContent = "ผ่านแล้ว";
+
     if (statusDescription) {
-      statusDescription.textContent = "ปิดการจองห้อง";
+      statusDescription.textContent =
+        "ไม่สามารถจองเวลาที่ผ่านมาแล้วได้";
     }
-  } else if (status === "booked") {
-    if (statusTitle) statusTitle.textContent = "จองแล้ว";
-    if (statusDescription) {
-      statusDescription.textContent = "มีการใช้งาน";
-    }
-  } else if (status === "pending") {
-    if (statusTitle) statusTitle.textContent = "รออนุมัติ";
-    if (statusDescription) {
-      statusDescription.textContent = "มีคำขอจองรอการอนุมัติ";
-    }
+
+    // สีเทาสำหรับเวลาที่ผ่านไปแล้ว
+    slot.style.backgroundColor = "#E5E7EB";
+    slot.style.borderColor = "#D1D5DB";
+    slot.style.color = "#6B7280";
+
+    if (statusTitle) statusTitle.style.color = "#6B7280";
+    if (statusDescription) statusDescription.style.color = "#6B7280";
+
   } else {
-    if (statusTitle) statusTitle.textContent = "ว่าง";
-    if (statusDescription) {
-      statusDescription.textContent = "สามารถใช้งานได้";
+
+    // คืนค่าสีเดิมของสถานะอื่น
+    slot.style.backgroundColor = "";
+    slot.style.borderColor = "";
+    slot.style.color = "";
+
+    if (statusTitle) statusTitle.style.color = "";
+    if (statusDescription) statusDescription.style.color = "";
+
+    if (status === "closed") {
+      if (statusTitle) statusTitle.textContent = "ปิด";
+      if (statusDescription) {
+        statusDescription.textContent = "ปิดการจองห้อง";
+      }
+
+    } else if (status === "booked") {
+      if (statusTitle) statusTitle.textContent = "จองแล้ว";
+      if (statusDescription) {
+        statusDescription.textContent = "มีการใช้งาน";
+      }
+
+    } else if (status === "pending") {
+      if (statusTitle) statusTitle.textContent = "รออนุมัติ";
+      if (statusDescription) {
+        statusDescription.textContent = "มีคำขอจองรอการอนุมัติ";
+      }
+
+    } else {
+      if (statusTitle) statusTitle.textContent = "ว่าง";
+      if (statusDescription) {
+        statusDescription.textContent = "สามารถใช้งานได้";
+      }
     }
   }
 
@@ -378,7 +461,14 @@ function updateScheduleSlot(slot, status) {
 }
 
 function updateScheduleSlotAction(slot, status) {
-  const isFree = status === "free";
+  const selectedDate =
+    document.querySelector("#schedule-date")?.value;
+
+  const isPast =
+    status === "past" ||
+    isPastScheduleSlot(slot, selectedDate);
+
+  const isFree = status === "free" && !isPast;
 
   slot.tabIndex = isFree ? 0 : -1;
   slot.setAttribute("role", isFree ? "button" : "group");
@@ -386,7 +476,7 @@ function updateScheduleSlotAction(slot, status) {
   if (isFree) {
     slot.setAttribute(
       "aria-label",
-      `จองห้องช่วงเวลา ${slot.dataset.start} ถึง ${slot.dataset.end}`,
+      `จองห้องช่วงเวลา ${slot.dataset.start} ถึง ${slot.dataset.end}`
     );
   } else {
     slot.removeAttribute("aria-label");
@@ -394,18 +484,23 @@ function updateScheduleSlotAction(slot, status) {
 }
 
 function setupAvailableSlotBooking() {
-  const scheduleSlots = document.querySelector("#room-schedule-slots");
+  const scheduleSlots =
+    document.querySelector("#room-schedule-slots");
 
-  if (!scheduleSlots) {
-    return;
-  }
+  if (!scheduleSlots) return;
 
   const openBookingForSlot = (slot) => {
-    if (!slot.classList.contains("is-free") || !currentRoom) {
+    const selectedDate =
+      document.querySelector("#schedule-date")?.value;
+
+    // ป้องกันการจองเวลาที่ผ่านไปแล้ว
+    if (
+      !slot.classList.contains("is-free") ||
+      isPastScheduleSlot(slot, selectedDate) ||
+      !currentRoom
+    ) {
       return;
     }
-
-    const selectedDate = document.querySelector("#schedule-date")?.value;
 
     if (!selectedDate || !slot.dataset.start || !slot.dataset.end) {
       return;
@@ -437,8 +532,13 @@ function setupAvailableSlotBooking() {
     }
 
     const slot = event.target.closest("[data-time-slot]");
+    const selectedDate =
+      document.querySelector("#schedule-date")?.value;
 
-    if (!slot?.classList.contains("is-free")) {
+    if (
+      !slot?.classList.contains("is-free") ||
+      isPastScheduleSlot(slot, selectedDate)
+    ) {
       return;
     }
 
@@ -447,16 +547,26 @@ function setupAvailableSlotBooking() {
   });
 
   document.querySelectorAll("[data-time-slot]").forEach((slot) => {
-    updateScheduleSlotAction(slot, slot.classList.contains("is-free") ? "free" : "booked");
+    if (
+      isPastScheduleSlot(
+        slot,
+        document.querySelector("#schedule-date")?.value
+      )
+    ) {
+      updateScheduleSlot(slot, "past");
+    } else {
+      updateScheduleSlotAction(
+        slot,
+        slot.classList.contains("is-free") ? "free" : "booked"
+      );
+    }
   });
 }
 
 function setupRoomSchedule(roomNumber) {
   const scheduleDate = document.querySelector("#schedule-date");
 
-  if (!scheduleDate) {
-    return;
-  }
+  if (!scheduleDate) return;
 
   scheduleDate.addEventListener("change", async () => {
     try {
@@ -467,11 +577,14 @@ function setupRoomSchedule(roomNumber) {
     }
   });
 
-  // Update the visible timetable as soon as a booking from this page is
-  // created, so returning from the success dialog never requires a reload.
+  // Refresh schedule after booking
   document.addEventListener("room-booking:created", async (event) => {
     const detail = event.detail || {};
-    if (String(detail.roomNumber) !== String(roomNumber) || detail.date !== scheduleDate.value) {
+
+    if (
+      String(detail.roomNumber) !== String(roomNumber) ||
+      detail.date !== scheduleDate.value
+    ) {
       return;
     }
 
@@ -492,6 +605,7 @@ function setupRoomSchedule(roomNumber) {
 
   setupAvailableSlotBooking();
 }
+
 
 // ==============================
 // display

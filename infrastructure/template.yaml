@@ -175,14 +175,14 @@ Resources:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
-            Path: /login
+            Path: /auth/login
             Method: POST
             PayloadFormatVersion: '2.0'
         Logout:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
-            Path: /logout
+            Path: /auth/logout
             Method: POST
             PayloadFormatVersion: '2.0'
     Metadata:

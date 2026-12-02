@@ -38,3 +38,6 @@ venv/
 
 # Local AWS credentials
 .aws/
+
+# Local load testing files
+/locustfile.py

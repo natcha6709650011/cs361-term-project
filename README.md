@@ -10,7 +10,11 @@
 - **Latest integrated release:** 3 ธันวาคม 2569 (`bd06b48`, PR #63)
 
 ## Architecture
-![V7 Architecture](Architecture\CS361_Architecture_Diagram_V7.png)
+<p align="center">
+  <img src="Architecture/CS361_Architecture_Diagram_V7.png"
+       alt="V7 Architecture"
+       width="900">
+</p>
 
 ## Project Vision
 

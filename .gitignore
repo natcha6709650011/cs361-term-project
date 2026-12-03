@@ -26,3 +26,15 @@ permission-lambda.zip
 permission-test-event.json
 permission-direct-result.json
 permission-invoke-metadata.json
+
+# Local Python virtual environments
+.venv/
+venv/
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
+# Local AWS credentials
+.aws/

@@ -454,6 +454,14 @@ class SecurityTemplateTests(unittest.TestCase):
             self.template,
             r"-----BEGIN (?:RSA )?PRIVATE KEY-----"
         )
+        
+    def test_auth_api_routes_match_frontend(self):
+        body = self.resource_body("UserAuthFunction")
+
+        self.assertIn("Path: /auth/login", body)
+        self.assertIn("Path: /auth/logout", body)
+        self.assertNotIn("Path: /login\n", body)
+        self.assertNotIn("Path: /logout\n", body)
 
 
 if __name__ == "__main__":

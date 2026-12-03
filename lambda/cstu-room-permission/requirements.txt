@@ -1,3 +1,5 @@
 PyJWT==2.15.1
-PyMySQL
-cryptography
+PyMySQL==1.2.4
+cryptography==51.0.0
+cffi==2.1.1
+pycparser==3.12

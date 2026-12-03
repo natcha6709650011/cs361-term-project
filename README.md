@@ -733,6 +733,11 @@ node dev-server.js
 - เพิ่มการทดสอบ failure cases และปรับ lifecycle/retention ของ Logs, Lambda Layers และ Legacy Resources หลังหมดความจำเป็นสำหรับ Rollback
 - พิจารณา Session Revocation, Logging Minimization และการจัดการ Secrets/Keys ระยะยาว
 
----
 
+---
+Test Username
+อาจารย์/เจ้าหน้าที่ username: employee002 password: Employee@123 
+เจ้าหน้าที่สถานที่ username: staff002 password: Staff@123 
+อาจารย์ผู้อนุมัติ username: teacher002 password: Teacher@123
+นักศึกษาปริญญาตรี สามารถใช้รหัส tu login
 **CS361 Cloud-Based Software Architecting — Faculty of Science and Technology, Thammasat University**

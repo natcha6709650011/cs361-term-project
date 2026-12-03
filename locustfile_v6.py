@@ -41,12 +41,12 @@ if MODE == "mixed":
     if RUN_START_DATE <= date.today():
         raise ValueError("Booking test start date must be in the future")
     SESSIONS = json.loads(Path(os.environ["CS361_TEST_SESSIONS"]).read_text(encoding="utf-8-sig"))
-    if not isinstance(SESSIONS, dict) or len(SESSIONS) != 5:
-        raise ValueError("Expected five authorized test account sessions")
+    if not isinstance(SESSIONS, dict) or not 1 <= len(SESSIONS) <= 5:
+        raise ValueError("Expected 1-5 authorized test account sessions")
     if any(not isinstance(t, str) or not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", t) for t in SESSIONS.values()):
         raise ValueError("Use session_token values only")
-    if len(set(SESSIONS.values())) != 5:
-        raise ValueError("Expected five distinct session tokens")
+    if len(set(SESSIONS.values())) != len(SESSIONS):
+        raise ValueError("Expected distinct session tokens")
 
 _user_sequence = itertools.count()
 _booking_sequence = itertools.count()
@@ -147,7 +147,7 @@ def preflight():
         except Exception:
             raise SystemExit(f"Session {i}: preflight failed (check identity, expiry, permissions)")
         print(f"Session {i}: PASS")
-    print("All five test sessions passed. No bookings created.")
+    print(f"All {len(SESSIONS)} test sessions passed. No bookings created.")
 
 
 if __name__ == "__main__":

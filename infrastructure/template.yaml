@@ -331,6 +331,13 @@ Resources:
             Path: /rooms/{room_number}/schedule
             Method: GET
             PayloadFormatVersion: '2.0'
+        GetLegacyRoomSchedule:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{room_number}/schedule
+            Method: GET
+            PayloadFormatVersion: '2.0'
     Metadata:
       Owner: room-information-search
       ApiRoute: GET /rooms/{room_number}/schedule
@@ -361,6 +368,8 @@ Resources:
             Path: /rooms/available
             Method: GET
             PayloadFormatVersion: '2.0'
+            Auth:
+              Authorizer: JwtRequestAuthorizer
     Metadata:
       Owner: room-information-search
       ApiRoute: GET /rooms/available

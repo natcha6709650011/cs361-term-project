@@ -145,6 +145,8 @@ class BookingTemplateTests(unittest.TestCase):
             "re",
             "datetime",
             "decimal",
+            "random",
+            "time",
         }
 
         for resource_name, config in BOOKING_FUNCTIONS.items():

@@ -8,7 +8,17 @@ const path = require("path");
 
 const PORT = 5501;
 const PROJECT_ROOT = __dirname;
-const API_HOST = "7i1mw8hw5l.execute-api.us-east-1.amazonaws.com";
+// Default to V4 until the production cutover is complete.
+// Set CS361_API_VERSION=v6 to exercise the SAM backend locally.
+const API_VERSION = process.env.CS361_API_VERSION || "v4";
+const API_HOSTS = {
+  v4: "7i1mw8hw5l.execute-api.us-east-1.amazonaws.com",
+  v6: "i1125qz211.execute-api.us-east-1.amazonaws.com",
+};
+if (!Object.prototype.hasOwnProperty.call(API_HOSTS, API_VERSION)) {
+  throw new Error("CS361_API_VERSION must be v4 or v6");
+}
+const API_HOST = API_HOSTS[API_VERSION];
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -22,7 +32,10 @@ const MIME_TYPES = {
 };
 
 function proxyToApi(request, response) {
-  const upstreamPath = request.url.replace(/^\/api/, "") || "/";
+  // Both local /api/v1/... and /api/... target the selected backend.
+  const apiPath = request.url.replace(/^\/api(?:\/v1(?=\/|\?|$))?/, "") || "/";
+  const normalizedPath = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
+  const upstreamPath = API_VERSION === "v4" ? `/v1${normalizedPath}` : normalizedPath;
   const headers = { ...request.headers, host: API_HOST };
   delete headers.origin;
 
@@ -74,5 +87,5 @@ http.createServer((request, response) => {
   }
   serveFile(request, response);
 }).listen(PORT, "127.0.0.1", () => {
-  console.log(`Local server: http://127.0.0.1:${PORT}/login.html`);
+  console.log(`Local server: http://127.0.0.1:${PORT}/login.html (${API_VERSION})`);
 });

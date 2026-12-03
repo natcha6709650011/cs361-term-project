@@ -53,6 +53,26 @@ class RoomTemplateTests(unittest.TestCase):
         self.assertIn("ContentUri: ../pymysql-layer/", body)
         self.assertIn("- python3.13", body)
 
+    def test_legacy_schedule_route_is_supported(self):
+        body = self.resource_body("GetRoomScheduleFunction")
+        self.assertIn("Path: /rooms/{room_number}/schedule", body)
+        self.assertRegex(
+            body,
+            r"GetLegacyRoomSchedule:\n          Type: HttpApi\n"
+            r"          Properties:\n            ApiId: !Ref HttpApi\n"
+            r"            Path: /\{room_number\}/schedule\n"
+            r"            Method: GET\n            PayloadFormatVersion: '2.0'",
+        )
+
+    def test_availability_requires_jwt_authorizer(self):
+        body = self.resource_body("SearchAvailableRoomsFunction")
+        self.assertRegex(
+            body,
+            r"Path: /rooms/available\n            Method: GET\n"
+            r"            PayloadFormatVersion: '2.0'\n"
+            r"            Auth:\n              Authorizer: JwtRequestAuthorizer",
+        )
+
     def test_room_functions_have_required_configuration(self):
         for resource_name, config in ROOM_FUNCTIONS.items():
             with self.subTest(resource=resource_name):

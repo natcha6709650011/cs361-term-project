@@ -10,7 +10,11 @@
 - **Latest integrated release:** 3 ธันวาคม 2569 (`bd06b48`, PR #63)
 
 ## Architecture
-![V7 Architecture](Architecture\CS361_Architecture_Diagram_V7.png)
+<p align="center">
+  <img src="Architecture/CS361_Architecture_Diagram_V7.png"
+       alt="V7 Architecture"
+       width="900">
+</p>
 
 ## Project Vision
 
@@ -729,6 +733,11 @@ node dev-server.js
 - เพิ่มการทดสอบ failure cases และปรับ lifecycle/retention ของ Logs, Lambda Layers และ Legacy Resources หลังหมดความจำเป็นสำหรับ Rollback
 - พิจารณา Session Revocation, Logging Minimization และการจัดการ Secrets/Keys ระยะยาว
 
----
 
+---
+Test Username
+อาจารย์/เจ้าหน้าที่ username: employee002 password: Employee@123 
+เจ้าหน้าที่สถานที่ username: staff002 password: Staff@123 
+อาจารย์ผู้อนุมัติ username: teacher002 password: Teacher@123
+นักศึกษาปริญญาตรี สามารถใช้รหัส tu login
 **CS361 Cloud-Based Software Architecting — Faculty of Science and Technology, Thammasat University**
